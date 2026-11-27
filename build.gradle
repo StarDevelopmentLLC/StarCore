@@ -44,7 +44,7 @@ processResources {
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
+        languageVersion = JavaLanguageVersion.of(25)
     }
 
     withJavadocJar()
@@ -68,9 +68,10 @@ repositories {
 
 dependencies {
     implementation "com.stardevllc:StarLib:${starlibVersion}"
+    implementation "com.stardevllc:StarRegistry:${starregistryVersion}"
     implementation "com.stardevllc:config:${starconfigVersion}"
     implementation("com.stardevllc.libby:libby-bukkit:1.0.1")
-    compileOnly 'org.spigotmc:spigot-api:1.21.11-R0.1-SNAPSHOT'
+    compileOnly 'org.spigotmc:spigot-api:26.3-R0.1-SNAPSHOT'
     implementation "org.javassist:javassist:${javassistVersion}"
 
     implementation "com.stardevllc:StarSQL:${starsqlVersion}"
