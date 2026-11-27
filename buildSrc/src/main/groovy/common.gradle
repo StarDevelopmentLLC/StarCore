@@ -21,6 +21,7 @@ dependencies {
     compileOnly "de.tr7zw:item-nbt-api-plugin:${nbtapiVersion}"
     compileOnly "org.spigotmc:spigot-api:${spigotVersion}"
     compileOnly "com.stardevllc:StarLib:${starlibVersion}"
+    compileOnly "com.stardevllc:StarRegistry:${starregistryVersion}"
     compileOnly "com.stardevllc:config:${starconfigVersion}"
     compileOnly "com.google.code.gson:gson:${gsonVersion}"
     compileOnly "net.kyori:adventure-api:${adventureVersion}"
