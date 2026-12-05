@@ -16,11 +16,12 @@ public class MaterialColor extends CustomColor {
     public static final MaterialColor NETHERITE = new MaterialColor("netherite", 'j', "#443A3B");
     public static final MaterialColor REDSTONE = new MaterialColor("redstone", 'p', "#971607");
     public static final MaterialColor COPPER = new MaterialColor("copper", 'q', "#B4684D");
-    public static final MaterialColor GOLD = new MaterialColor("gold", 'p', "#DEB12D");
+    public static final MaterialColor GOLD = new MaterialColor("gold", 'g', "#DEB12D");
     public static final MaterialColor EMERALD = new MaterialColor("emerald", 's', "#47A036");
     public static final MaterialColor DIAMOND = new MaterialColor("diamond", 't', "#2CBAA8");
     public static final MaterialColor LAPIS = new MaterialColor("lapis", 'u', "#21497B");
     public static final MaterialColor AMETHYST = new MaterialColor("amethyst", 'v', "#9A5CC6");
+    public static final MaterialColor RESIN = new MaterialColor("resin", 'w', "#FF6A00");
     
     public MaterialColor(String material, char code, String hexCode) {
         super((JavaPlugin) Bukkit.getPluginManager().getPlugin("StarCore"));
