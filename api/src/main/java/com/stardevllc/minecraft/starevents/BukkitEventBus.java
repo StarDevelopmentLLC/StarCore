@@ -45,12 +45,10 @@ public class BukkitEventBus extends ReflectionEventBus {
     
     @Override
     public <E> E post(E e) {
-        if (!e.getClass().isAssignableFrom(Event.class)) {
+        if (!(e instanceof Event event)) {
             return e;
         }
-
-        Event event = (Event) e;
-
+        
         if (recentEvents.containsKey(event)) {
             return e;
         }
