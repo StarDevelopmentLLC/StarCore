@@ -29,4 +29,20 @@ public class CmdArgs {
         
         return parsedArguments;
     }
+    
+    public void putAll(Map<Integer, Argument<?>> arguments) {
+        this.arguments.putAll(arguments);
+    }
+    
+    public boolean isEmpty() {
+        return this.arguments.isEmpty();
+    }
+    
+    public boolean contains(int index) {
+        return this.arguments.containsKey(index);
+    }
+    
+    public Argument<?> get(int index) {
+        return this.arguments.get(index);
+    }
 }

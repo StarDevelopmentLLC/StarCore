@@ -33,6 +33,36 @@ public class ParsedArguments {
         return true;
     }
     
+    public <T> T get(String id) {
+        for (Pair<Argument<?>, Object> pair : values.values()) {
+            if (pair.getKey().id().equalsIgnoreCase(id)) {
+                Argument<?> argument = pair.getLeft();
+                
+                if (argument == null) {
+                    continue;
+                }
+                
+                Object value = pair.getRight();
+                
+                if (value == null) {
+                    continue;
+                }
+                
+                if (!argument.getValueType().isInstance(value)) {
+                    return null;
+                }
+                
+                try {
+                    return (T) value;
+                } catch (ClassCastException e) {
+                    return null;
+                }
+            }
+        }
+        
+        return null;
+    }
+    
     public <T> T get(int index) {
         Pair<Argument<?>, Object> pair = values.get(index);
         

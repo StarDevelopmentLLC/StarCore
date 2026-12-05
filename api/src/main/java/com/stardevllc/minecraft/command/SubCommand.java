@@ -1,7 +1,6 @@
 package com.stardevllc.minecraft.command;
 
-import com.stardevllc.minecraft.command.argument.CmdArgs;
-import com.stardevllc.minecraft.command.argument.ParsedArguments;
+import com.stardevllc.minecraft.command.argument.*;
 import com.stardevllc.minecraft.command.flags.*;
 import com.stardevllc.minecraft.command.params.*;
 import com.stardevllc.starlib.objects.builder.IBuilder;
@@ -155,7 +154,21 @@ public class SubCommand<T extends JavaPlugin> implements ICommand<T> {
         
         if (args.length == 1) {
             if (this.subCommands.isEmpty()) {
-                completions.addAll(getCompletions(context));
+                if (this.cmdArgs.contains(0)) {
+                    Argument<?> argument = this.cmdArgs.get(0);
+                    List<String> aCompletions = argument.getCompletions(context);
+                    if (aCompletions != null && !aCompletions.isEmpty()) {
+                        completions.addAll(aCompletions);
+                    } else {
+                        if (argument.optional()) {
+                            completions.add("[" + argument.id() + "]");
+                        } else {
+                            completions.add("<" + argument.id() + ">");
+                        }
+                    }
+                } else {
+                    completions.addAll(getCompletions(context));
+                }
             } else {
                 this.subCommands.forEach(scmd -> {
                     completions.add(scmd.getName());
@@ -177,6 +190,20 @@ public class SubCommand<T extends JavaPlugin> implements ICommand<T> {
                 args = newArgs;
                 
                 completions.addAll(subCommand.getCompletions(new CommandContext(plugin, context.sender(), cmdLabel, args, context.flags(), parsedArguments)));
+            } else {
+                Argument<?> argument = this.cmdArgs.get(args.length - 1);
+                if (argument != null) {
+                    List<String> aCompletions = argument.getCompletions(context);
+                    if (aCompletions != null && !aCompletions.isEmpty()) {
+                        completions.addAll(aCompletions);
+                    } else {
+                        if (argument.optional()) {
+                            completions.add("[" + argument.id() + "]");
+                        } else {
+                            completions.add("<" + argument.id() + ">");
+                        }
+                    }
+                }
             }
         }
         
@@ -301,8 +328,9 @@ public class SubCommand<T extends JavaPlugin> implements ICommand<T> {
         protected String permission;
         protected Executor executor;
         protected Completer completer;
-        protected List<Flag> flags = new ArrayList<>();
-        protected List<Param<?>> params = new ArrayList<>();
+        protected final List<Flag> flags = new ArrayList<>();
+        protected final List<Param<?>> params = new ArrayList<>();
+        protected final Map<Integer, Argument<?>> arguments = new HashMap<>();
         
         protected final List<SubCommand<T>> subCommands = new ArrayList<>();
         
@@ -333,6 +361,7 @@ public class SubCommand<T extends JavaPlugin> implements ICommand<T> {
             this.invalidSubCommandMessage = builder.invalidSubCommandMessage;
             this.flags.addAll(builder.flags);
             this.params.addAll(builder.params);
+            this.arguments.putAll(builder.arguments);
         }
         
         @Override
@@ -349,6 +378,7 @@ public class SubCommand<T extends JavaPlugin> implements ICommand<T> {
             cmd.completer = this.completer;
             cmd.cmdFlags.addAll(flags);
             cmd.cmdParams.addAll(params);
+            cmd.cmdArgs.putAll(arguments);
             return cmd;
         }
         
@@ -463,6 +493,11 @@ public class SubCommand<T extends JavaPlugin> implements ICommand<T> {
                 this.params.addAll(List.of(params));
             }
             
+            return self();
+        }
+        
+        public Builder<T> argument(int index, Argument<?> argument) {
+            this.arguments.put(index, argument);
             return self();
         }
         
