@@ -2,17 +2,73 @@ package com.stardevllc.starcore.cmds;
 
 import com.stardevllc.minecraft.StarColors;
 import com.stardevllc.minecraft.VersionModule;
+import com.stardevllc.minecraft.actors.Actor;
+import com.stardevllc.minecraft.actors.Actors;
 import com.stardevllc.minecraft.colors.*;
-import com.stardevllc.minecraft.command.*;
+import com.stardevllc.minecraft.command.StarCommand;
 import com.stardevllc.minecraft.command.argument.type.StringArgument;
+import com.stardevllc.minecraft.mojang.MojangAPI;
+import com.stardevllc.minecraft.mojang.MojangProfile;
+import com.stardevllc.minecraft.paginator.ChatPaginator;
 import com.stardevllc.starcore.StarCore;
+import com.stardevllc.starlib.converter.string.StringConverter;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;
 
+import java.util.*;
+
 public class StarCoreCmd extends StarCommand<StarCore> {
+    
+    private ChatPaginator<Actor> actorPaginator;
+    private ChatPaginator<MojangProfile> profilePaginator;
+    
+    private final Map<Object, Actor> actors;
+    private final Map<UUID, MojangProfile> profiles;
+    
     public StarCoreCmd(StarCore plugin) {
         super(plugin, "starcore", "Main command of StarCore", "starcore.command");
+        
+        this.actors = Actors.getActors().addContentMirror(new HashMap<>());
+        this.profiles = MojangAPI.getProfiles().addContentMirror(new HashMap<>());
+        
+        this.actorPaginator = new ChatPaginator.Builder<Actor>()
+                .header((paginator, actor) -> "&eList of Actors (&b" + ChatPaginator.DefaultVars.CURRENT_PAGE + "&e/&b" + ChatPaginator.DefaultVars.TOTAL_PAGES + "&e)")
+                .footer((paginator, actor) -> {
+                    if (paginator.getCurrentPage(actor) < paginator.getTotalPages()) {
+                        return "&eNext Page: &b/starmclib actors list " + ChatPaginator.DefaultVars.NEXT_PAGE;
+                    }
+                    return "";
+                })
+                .lineFormat("  &8- &e" + ChatPaginator.DefaultVars.ELEMENT)
+                .elements(actors.values())
+                .elementsPerPage(7)
+                .converter(new StringConverter<>() {
+                    public String convertFrom(Actor actor) {
+                        return actor.getClass().getSimpleName().replace("Actor", "") + ": " + actor.getName();
+                    }
+                })
+                .build();
+        
+        this.profilePaginator = new ChatPaginator.Builder<MojangProfile>()
+                .header((paginator, actor) -> "&eList of Mojang Profiles (&b" + ChatPaginator.DefaultVars.CURRENT_PAGE + "&e/&b" + ChatPaginator.DefaultVars.TOTAL_PAGES + "&e)")
+                .footer((paginator, actor) -> {
+                    if (paginator.getCurrentPage(actor) < paginator.getTotalPages()) {
+                        return "&eNext Page: &b/starmclib profile list " + ChatPaginator.DefaultVars.NEXT_PAGE;
+                    }
+                    return "";
+                })
+                .lineFormat("  &8- &e" + ChatPaginator.DefaultVars.ELEMENT)
+                .elements(profiles.values())
+                .elementsPerPage(7)
+                .converter(new StringConverter<>() {
+                    public String convertFrom(MojangProfile profile) {
+                        return profile.getName();
+                    }
+                })
+                .build();
+        
         StarColorsV2 colors = plugin.getColors();
         
         Component noPermMsg = colors.colorLegacy(plugin.getMessagesConfig().getString("command.nopermission"));
@@ -140,5 +196,96 @@ public class StarCoreCmd extends StarCommand<StarCore> {
                         return true;
                     });
                 }));
+        
+        createSubCommand(builder -> builder.name("actors")
+                .description("Actor management command")
+                .permission("starcore.command.actors")
+                .noPermissionMessage(noPermMsg)
+                .subCommand(sb -> {
+                    sb.name("list").description("List the actors that are registered");
+                    sb.noPermissionMessage(noPermMsg);
+                    sb.permission("starcore.command.actors.list");
+                    sb.executor(context -> {
+                        handlePaginator(context.args(), actorPaginator, Actors.create(context.sender()));
+                        return true;
+                    });
+                })
+                .subCommand(sb -> {
+                    sb.name("sendmessage").aliases("sendmsg", "sm").description("Send a message to an actor");
+                    sb.noPermissionMessage(noPermMsg);
+                    sb.permission("starcore.command.actors.sendmessage");
+                    sb.executor(context -> {
+                        Actor senderActor = Actors.create(context.sender());
+                        String[] args = context.args();
+                        if (!(args.length > 1)) {
+                            senderActor.sendColoredMessage("&cUsage: /starcore actors " + context.label() + " <actor> <message>");
+                            return true;
+                        }
+                        
+                        Actor target = Actors.create(args[0]);
+                        if (target == null) {
+                            senderActor.sendColoredMessage("&cYou provided an invalid actor identifier.");
+                            return true;
+                        }
+                        
+                        StringBuilder sb1 = new StringBuilder();
+                        for (int i = 1; i < args.length; i++) {
+                            sb1.append(args[i]);
+                            if (i < args.length - 1) {
+                                sb1.append(" ");
+                            }
+                        }
+                        
+                        target.sendColoredMessage(sb1.toString());
+                        return true;
+                    });
+                    sb.completer(context -> {
+                        List<String> completions = new ArrayList<>();
+                        String[] args = context.args();
+                        if (args.length == 1) {
+                            for (Actor value : Actors.getActors().values()) {
+                                completions.add(value.getName());
+                            }
+                            
+                            completions.removeIf(a -> !a.toLowerCase().startsWith(args[0].toLowerCase()));
+                        } else {
+                            completions.add("<message>");
+                        }
+                        
+                        return completions;
+                    });
+                }));
+        
+        createSubCommand(builder -> builder.name("profiles")
+                .permission("starmclib.command.profiles")
+                .noPermissionMessage(Component.text("You do not have permission to use that command.").color(NamedTextColor.RED))
+                .description("Profile management command")
+                .subCommand(sb -> {
+                    sb.name("list").permission("starmclib.command.profiles.list").description("List the profiles");
+                    sb.noPermissionMessage(Component.text("You do not have permission to use that command.").color(NamedTextColor.RED));
+                    sb.executor(context -> {
+                        handlePaginator(context.args(), profilePaginator, Actors.create(context.sender()));
+                        return true;
+                    });
+                }));
+    }
+    
+    private void handlePaginator(String[] args, ChatPaginator<?> paginator, Actor senderActor) {
+        if (paginator.getTotalPages() == 0) {
+            senderActor.sendColoredMessage("&cThere are no results to display.");
+            return;
+        }
+        
+        int page = 1;
+        if (args.length > 0) {
+            try {
+                page = Integer.parseInt(args[0]);
+            } catch (NumberFormatException e) {
+                senderActor.sendColoredMessage("&cInvalid number for page argument.");
+                return;
+            }
+        }
+        
+        paginator.display(senderActor, page);
     }
 }

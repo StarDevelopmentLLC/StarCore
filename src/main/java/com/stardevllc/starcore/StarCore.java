@@ -240,7 +240,6 @@ public class StarCore extends ExtendedJavaPlugin implements Listener {
         getLogger().info("Initialized the MCWrapper utility");
         
         registerCommand("starcore", new StarCoreCmd(this));
-        registerCommand("starmclib", new StarMCLibCmd(this));
         
         this.versionModules.addAll(List.of(
                 new Module_1_8(this),
