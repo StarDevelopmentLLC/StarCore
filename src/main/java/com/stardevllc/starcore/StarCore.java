@@ -12,8 +12,7 @@ import com.stardevllc.minecraft.plugin.ExtendedJavaPlugin;
 import com.stardevllc.minecraft.starevents.StarEvents;
 import com.stardevllc.minecraft.v1_16_1.Module_1_16_1;
 import com.stardevllc.minecraft.v1_8.Module_1_8;
-import com.stardevllc.starcore.cmds.StarCoreCmd;
-import com.stardevllc.starcore.cmds.StarMCLibCmd;
+import com.stardevllc.starcore.cmds.*;
 import com.stardevllc.starcore.player.PlayerManager;
 import com.stardevllc.starcore.player.PlayerRepository;
 import com.stardevllc.starlib.values.property.BooleanProperty;
@@ -240,7 +239,7 @@ public class StarCore extends ExtendedJavaPlugin implements Listener {
         
         getLogger().info("Initialized the MCWrapper utility");
         
-        registerCommand("starcore", new StarCoreCmd());
+        registerCommand("starcore", new StarCoreCmd(this));
         registerCommand("starmclib", new StarMCLibCmd(this));
         
         this.versionModules.addAll(List.of(
