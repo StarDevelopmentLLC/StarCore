@@ -1,15 +1,15 @@
 package com.stardevllc.minecraft.actors;
 
+import com.stardevllc.minecraft.StarColors;
 import com.stardevllc.starlib.collections.observable.map.ObservableHashMap;
 import com.stardevllc.starlib.collections.observable.map.ObservableMap;
-import net.md_5.bungee.api.ChatColor;
 import org.bukkit.Bukkit;
 import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.util.*;
+import java.util.UUID;
 import java.util.function.Function;
 
 public final class Actors {
@@ -20,7 +20,7 @@ public final class Actors {
     
     private static final ObservableMap<Object, Actor> CACHE = new ObservableHashMap<>();
     
-    private static Function<String, String> COLOR_FUNCTION = text -> ChatColor.translateAlternateColorCodes('&', text);
+    private static Function<String, String> COLOR_FUNCTION = StarColors::color;
     
     public static Function<String, String> getColorFunction() {
         return COLOR_FUNCTION;
