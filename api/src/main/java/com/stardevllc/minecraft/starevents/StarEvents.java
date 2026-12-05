@@ -6,7 +6,6 @@ import com.stardevllc.starlib.reflection.ReflectionHelper;
 import com.stardevllc.starlib.reflection.URLClassLoaderAccess;
 import com.stardevllc.starlib.tuple.either.Either;
 import com.stardevllc.starlib.tuple.either.ImmutableEither;
-import com.stardevllc.starlib.tuple.pair.ImmutablePair;
 import com.stardevllc.starlib.values.observable.ObservableBoolean;
 import javassist.*;
 import javassist.bytecode.*;
@@ -20,7 +19,8 @@ import org.bukkit.scheduler.BukkitRunnable;
 import java.io.File;
 import java.io.InputStream;
 import java.lang.reflect.Method;
-import java.net.*;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.function.Predicate;
@@ -45,7 +45,7 @@ public final class StarEvents {
     private static final List<BukkitEventListener> succesfulListeners = new ArrayList<>();
     private static final Map<BukkitEventListener, Throwable> failedListeners = new HashMap<>();
     
-    private static final Map<Class<? extends Event>, ImmutablePair<Object, Method>> eventsTracked = new HashMap<>();
+    private static final Map<Class<? extends Event>, EventInfo> eventsTracked = new HashMap<>();
     
     public static final ObservableBoolean initComplete = new ObservableBoolean();
     
@@ -410,10 +410,10 @@ public final class StarEvents {
                         plugin.getLogger().warning("Event " + paramType.getName() + " has duplicate listeners");
                         plugin.getLogger().warning("  - " + listener.getClass().getName());
                         
-                        ImmutablePair<Object, Method> info = eventsTracked.get(paramType);
-                        plugin.getLogger().warning("  - " + info.getLeft().getClass().getName());
+                        EventInfo info = eventsTracked.get(paramType);
+                        plugin.getLogger().warning("  - " + info.getEventType().getName());
                     } else {
-                        eventsTracked.put((Class<? extends Event>) paramType, ImmutablePair.of(listener, method));
+                        eventsTracked.put((Class<? extends Event>) paramType, new EventInfo(listener, (Class<? extends Event>) paramType, method));
                     }
                 }
             }
@@ -462,7 +462,7 @@ public final class StarEvents {
      *
      * @return A copy of the mapping of events
      */
-    public static Map<Class<? extends Event>, ImmutablePair<Object, Method>> getEventsTracked() {
+    public static Map<Class<? extends Event>, EventInfo> getEventsTracked() {
         return new HashMap<>(eventsTracked);
     }
 }
