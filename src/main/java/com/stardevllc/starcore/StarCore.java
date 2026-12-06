@@ -47,7 +47,6 @@ public class StarCore extends ExtendedJavaPlugin implements Listener {
     private final BooleanProperty savePlayerInfo;
     private final BooleanProperty useMojangAPI;
     
-    private Table configTable;
     private Table playersTable;
     
     private final List<VersionModule> versionModules = new LinkedList<>();
@@ -132,30 +131,6 @@ public class StarCore extends ExtendedJavaPlugin implements Listener {
                 }
                 
                 String tablePrefix = mainConfig.getString("mysql.table-prefix");
-                configTable = this.database.getOrCreateTable(tablePrefix + "config");
-                configTable.getOrCreateColumn("name", new Type("varchar", 25), 1, Option.PRIMARY_KEY);
-                configTable.getOrCreateColumn("consoleuuid", new Type("varchar", 36), 2, Option.NULLABLE);
-                configTable.getOrCreateColumn("savecolors", new Type("varchar", 5), 3);
-                configTable.getOrCreateColumn("saveplayerinfo", new Type("varchar", 5), 4);
-                configTable.getOrCreateColumn("usemojangapi", new Type("varchar", 5), 5);
-                
-                this.database.execute(new CreateTable(configTable.getName(), new HashSet<>(configTable.getColumns().values())).build());
-                
-                String configSelect = configTable.select().where(wc -> wc.addCondition("name", "=", mainConfig.get("mysql.config.name"))).build();
-                this.database.executeQuery(configSelect, rs -> {
-                    try {
-                        if (!rs.next()) {
-                            SqlInsert insert = new SqlInsert(configTable).columns("name", "consoleuuid", "savecolors", "saveplayerinfo", "usemojangapi").row(mainConfig.get("mysql.config.name"), consoleUnqiueId.get().toString(), String.valueOf(saveColors.get()), String.valueOf(savePlayerInfo.get()), String.valueOf(useMojangAPI.get()));
-                            this.database.execute(insert.build());
-                        } else {
-                            consoleUnqiueId.set(UUID.fromString(rs.getString("consoleuuid")));
-                            saveColors.set(Boolean.parseBoolean(rs.getString("savecolors")));
-                            savePlayerInfo.set(Boolean.parseBoolean(rs.getString("saveplayerinfo")));
-                            useMojangAPI.set(Boolean.parseBoolean(rs.getString("usemojangapi")));
-                        }
-                    } catch (SQLException e) {
-                    }
-                });
                 
                 playersTable = this.database.getOrCreateTable(tablePrefix + "players");
                 playersTable.getOrCreateColumn("uniqueid", new Type("varchar", 36), 1, Option.PRIMARY_KEY);
@@ -171,18 +146,15 @@ public class StarCore extends ExtendedJavaPlugin implements Listener {
         }
         
         mainConfig.addDefault("console-uuid", this.consoleUnqiueId.get().toString(), "This is the unique id that is assigned to the console.", "Please do not change this manually.");
-        if (this.database == null) {
-            this.consoleUnqiueId.set(UUID.fromString(mainConfig.getString("console-uuid")));
-        }
+        this.consoleUnqiueId.set(UUID.fromString(mainConfig.getString("console-uuid")));
+        
         ServerActor.serverUUID = this.consoleUnqiueId.get();
         Bukkit.getServer().getServicesManager().register(ServerActor.class, Actors.getServerActor(), this, ServicePriority.Highest);
         StarMCLib.GLOBAL_INJECTOR.set(ServerActor.class, Actors.getServerActor());
         getLogger().info("Set the Console UUID to " + this.consoleUnqiueId.get());
         
         mainConfig.addDefault("save-colors", this.saveColors.get(), "This allows the plugin to save colors to colors.yml.", "Colors are defined using the command or by plugins.", "Only colors created by StarCore are saved to the file.");
-        if (this.database == null) {
-            this.saveColors.set(mainConfig.getBoolean("save-colors"));
-        }
+        this.saveColors.set(mainConfig.getBoolean("save-colors"));
         
         if (saveColors.get()) {
             loadColors();
@@ -194,10 +166,7 @@ public class StarCore extends ExtendedJavaPlugin implements Listener {
         StarMCLib.GLOBAL_INJECTOR.set(PlayerRepository.class, playerManager.getPlayerRepository());
         
         mainConfig.addDefault("save-player-info", this.savePlayerInfo.get(), "This allows the plugin to save a cache of player UUIDs to Names for offline fetching.", "Players must still join at least once though");
-        
-        if (this.database == null) {
-            this.savePlayerInfo.set(mainConfig.getBoolean("save-player-info"));
-        }
+        this.savePlayerInfo.set(mainConfig.getBoolean("save-player-info"));
         
         if (savePlayerInfo.get()) {
             this.playerManager.load();
@@ -205,10 +174,7 @@ public class StarCore extends ExtendedJavaPlugin implements Listener {
         }
         
         mainConfig.addDefault("use-mojang-api", this.useMojangAPI.get(), "Use the Mojang API to get Skin Info for players.", "This is retrieved when a player joins, and done async to prevent lag.", "Disabling this could break plugins that rely on this.");
-        
-        if (this.database == null) {
-            this.useMojangAPI.set(mainConfig.getBoolean("use-mojang-api"));
-        }
+        this.useMojangAPI.set(mainConfig.getBoolean("use-mojang-api"));
         
         mainConfig.save();
         
@@ -253,10 +219,6 @@ public class StarCore extends ExtendedJavaPlugin implements Listener {
     
     public Database getDatabase() {
         return database;
-    }
-    
-    public Table getConfigTable() {
-        return configTable;
     }
     
     public Table getPlayersTable() {
